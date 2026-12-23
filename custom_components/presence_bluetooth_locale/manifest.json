@@ -3,9 +3,14 @@
   "name": "Présence Bluetooth locale",
   "version": "0.2.1",
   "config_flow": true,
-  "dependencies": ["bluetooth"],
-  "documentation": "https://www.home-assistant.io/integrations/bluetooth/",
+  "dependencies": [
+    "bluetooth"
+  ],
+  "documentation": "https://github.com/Hydci/presence-bluetooth-locale#readme",
   "iot_class": "local_polling",
   "integration_type": "device",
-  "codeowners": []
+  "codeowners": [
+    "@Hydci"
+  ],
+  "issue_tracker": "https://github.com/Hydci/presence-bluetooth-locale/issues"
 }

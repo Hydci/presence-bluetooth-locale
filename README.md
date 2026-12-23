@@ -1,6 +1,22 @@
-# Présence Bluetooth locale · 0.2.1
+# Présence Bluetooth locale
 
 Cette intégration permet de suivre des appareils Bluetooth dans Home Assistant. Activez d’abord l’intégration Bluetooth. Le suivi utilise les annonces BLE reçues localement et une adresse MAC stable par balise. Aucun compte externe requis. Le suivi indique si le porte-clés est à portée. Une pile vide ou une pièce mal couverte peut donner le même résultat qu’un départ.
+
+## Installation avec HACS ou le Marketplace
+
+[![Ajouter à Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Hydci&repository=presence-bluetooth-locale&category=integration)
+
+1. Ouvrir le lien et accepter l’ajout du dépôt personnalisé comme **Intégration**. Si nécessaire, connecter GitHub dans Home Assistant.
+2. Choisir **Télécharger** ou **Installer**, puis redémarrer Home Assistant.
+3. Pour une première installation, ouvrir **Paramètres → Appareils et services → Ajouter une intégration** et chercher **Présence Bluetooth locale**.
+
+Si le lien ne fonctionne pas, ajouter manuellement le dépôt `https://github.com/Hydci/presence-bluetooth-locale` dans le Marketplace ou dans les dépôts personnalisés de HACS.
+
+### Passage depuis une installation manuelle du même domaine
+
+Faire une sauvegarde de Home Assistant. Conserver les entrées des balises et leurs associations aux personnes. Installer le dépôt par le gestionnaire en gardant le domaine `presence_bluetooth_locale`. Après redémarrage, vérifier les entités existantes et la présence du dépôt dans les intégrations téléchargées. Si le gestionnaire refuse le dossier existant, déplacer uniquement le dossier de code hors de `custom_components` après sauvegarde, puis installer le dépôt avant de redémarrer.
+
+Les mises à jour proposées apparaissent dans **Paramètres → Mises à jour**. Les appliquer depuis Home Assistant et redémarrer si demandé.
 
 ## Nouveautés de la version 0.2.1
 
@@ -12,7 +28,7 @@ Le domaine a changé. Garder la version précédente en service pendant les essa
 
 Une fois la détection vérifiée, remplacer l’ancien suivi dans chaque profil de personne et vérifier les automatisations qui utilisent directement les anciens identifiants. Supprimer ensuite les anciennes entrées depuis l’interface avant de retirer l’ancien dossier. Pour revenir en arrière, réassocier les anciennes entités avant de désinstaller cette version.
 
-## Installation en parallèle
+## Installation manuelle
 
 1. Sur GitHub, choisir **Code → Download ZIP** et décompresser le fichier. Ouvrir le sous-dossier **custom_components**. Copier uniquement le dossier **presence_bluetooth_locale** avec tout son contenu dans **/config/custom_components/**. Créer le dossier custom_components si besoin. Vérifier la présence de `/config/custom_components/presence_bluetooth_locale/manifest.json`. Éviter de créer deux niveaux custom_components.
 2. Redémarrer Home Assistant, puis actualiser le navigateur.
