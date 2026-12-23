@@ -1,6 +1,6 @@
 # Présence Bluetooth locale
 
-Home Assistant détecte si vos balises Bluetooth Low Energy (BLE) sont à portée et les indique comme présentes ou absentes. Le suivi fonctionne en local avec une adresse MAC fixe par balise.
+Home Assistant détecte si vos balises Bluetooth Low Energy (BLE) sont à portée et les indique comme présentes ou absentes. **Toutes les 5 secondes**, l’intégration vérifie les signaux Bluetooth reçus par Home Assistant. Le suivi fonctionne en local avec une adresse MAC fixe par balise.
 
 ## Installation via HACS
 
