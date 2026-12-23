@@ -20,9 +20,12 @@ jobs:
     outputs:
       version: ${{ steps.manifest.outputs.version }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
+      - name: Récupérer le code du commit à tester
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
       - run: python3 -m unittest discover -s tests -v
       - id: manifest
         run: |
@@ -58,4 +61,6 @@ jobs:
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             exit 0
           fi
-          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Présence Bluetooth locale $VERSION" --generate-notes
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$VERSION" -f target_commitish="$GITHUB_SHA" \
+            -f name="Présence Bluetooth locale $VERSION" -F generate_release_notes=true --jq .html_url
