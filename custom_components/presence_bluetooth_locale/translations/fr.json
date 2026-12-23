@@ -1,0 +1,36 @@
+{
+  "title": "Présence Bluetooth locale",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une balise Bluetooth",
+        "description": "Si la protection est activée, le récepteur doit avoir entendu une autre émission Bluetooth récente pour confirmer une absence. Si la balise est seule à émettre, le dernier état peut rester affiché.",
+        "data": {
+          "name": "Nom",
+          "address": "Adresse MAC Bluetooth",
+          "timeout": "Délai d’absence en secondes (15 à 3 600)",
+          "guard": "Vérifier la réception Bluetooth avant de déclarer une absence"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "Format attendu AA:BB:CC:DD:EE:FF",
+      "invalid_name": "Saisis un nom pour la balise."
+    },
+    "abort": {
+      "already_configured": "Cette balise est déjà configurée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages de la balise",
+        "description": "Si la protection est activée, le récepteur doit avoir entendu une autre émission Bluetooth récente pour confirmer une absence. Si la balise est seule à émettre, le dernier état peut rester affiché.",
+        "data": {
+          "timeout": "Délai d’absence en secondes (15 à 3 600)",
+          "guard": "Vérifier la réception Bluetooth avant de déclarer une absence"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Local Bluetooth Presence",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Bluetooth beacon",
+        "description": "With protection enabled, the receiver needs other recent Bluetooth activity to confirm absence. In a quiet environment the last state may persist.",
+        "data": {
+          "name": "Name",
+          "address": "Bluetooth MAC address",
+          "timeout": "Absence timeout in seconds (15 to 3600)",
+          "guard": "Check Bluetooth reception before marking away"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "Expected AA:BB:CC:DD:EE:FF",
+      "invalid_name": "Enter a beacon name."
+    },
+    "abort": {
+      "already_configured": "Beacon already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Beacon settings",
+        "description": "With protection enabled, the receiver needs other recent Bluetooth activity to confirm absence. In a quiet environment the last state may persist.",
+        "data": {
+          "timeout": "Absence timeout in seconds (15 to 3600)",
+          "guard": "Check Bluetooth reception before marking away"
+        }
+      }
+    }
+  }
+}

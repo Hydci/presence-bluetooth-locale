@@ -1,0 +1,64 @@
+"""State machine. All observation times use the same monotonic clock as HA BLE."""
+from dataclasses import dataclass
+import re
+
+INTERVAL = 5
+DEFAULT = 60
+
+
+def normalize(value):
+    raw = value.strip().upper().replace("-", ":")
+    if re.fullmatch(r"[0-9A-F]{12}", raw):
+        raw = ":".join(raw[i:i+2] for i in range(0, 12, 2))
+    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", raw):
+        raise ValueError("Invalid address")
+    return raw
+
+
+@dataclass
+class Presence:
+    address: str
+    started: float
+    home: bool | None = None
+    source: str | None = None
+    seen: float | None = None
+    rssi: int | None = None
+    status: str = "initialisation"
+    since: float | None = None
+    previous: float | None = None
+
+    def update(self, now, timeout, scanners, frames, guard=True):
+        if self.previous is not None and now - self.previous > 3 * INTERVAL:
+            self.since = None
+        self.previous = now
+        if not scanners:
+            self.since = None
+            self.status = "bluetooth_indisponible"
+            return
+        if self.since is None:
+            self.since = now
+
+        activity = {}
+        for frame in frames:
+            stamp = frame.time
+            if not self.started < stamp <= now:
+                continue
+            if frame.address.upper() == self.address:
+                if self.seen is None or stamp > self.seen:
+                    self.seen = stamp
+                    self.source = frame.source
+                    self.rssi = frame.rssi
+            activity[frame.source] = max(activity.get(frame.source, 0), stamp)
+        latest = (max(activity.values(), default=0) if self.source is None
+                  else activity.get(self.source, 0))
+
+        if self.seen is not None and now - self.seen < timeout:
+            self.home = True
+            self.status = "detecte"
+        elif now - self.since < timeout:
+            self.status = "observation"
+        elif guard and (not latest or now - latest >= min(timeout, 30)):
+            self.status = "reception_a_confirmer"
+        else:
+            self.home = False
+            self.status = "absent"
