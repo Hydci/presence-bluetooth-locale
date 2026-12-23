@@ -1,0 +1,61 @@
+name: Publication
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/presence_bluetooth_locale/manifest.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publication
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.manifest.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - id: manifest
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re
+          from pathlib import Path
+          root = Path('custom_components/presence_bluetooth_locale')
+          manifest = json.loads((root / 'manifest.json').read_text())
+          version = manifest['version']
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version)
+          assert manifest['domain'] == root.name
+          assert json.loads(Path('hacs.json').read_text())['name'] == manifest['name']
+          assert (root / 'brand/icon.png').is_file()
+          for f in root.rglob('*.json'):
+              json.loads(f.read_text())
+          for f in root.rglob('*.py'):
+              compile(f.read_text(), str(f), 'exec')
+          print('version=' + version)
+          PY
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publier uniquement une version inédite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.test.outputs.version }}
+        run: |
+          set -eu
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Présence Bluetooth locale $VERSION" --generate-notes
