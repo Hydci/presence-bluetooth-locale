@@ -9,8 +9,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Charger le dépôt
-        uses: actions/checkout@v4
+      - name: Charger le commit exact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
       - name: Vérifier l'intégration
         run: |
           python3 -m unittest discover -s tests -v
@@ -31,7 +35,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Charger le commit exact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
       - name: Publier la nouvelle version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,7 +49,7 @@ jobs:
           version=$(python3 -c "import json; print(json.load(open('custom_components/presence_bluetooth_locale/manifest.json'))['version'])")
           if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
           if [ "$version" = "0.2.2" ]; then
-            gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Présence Bluetooth locale $version" --notes "Ajout du logo maison et Bluetooth, y compris en haute résolution. Fonctionnement de la détection inchangé."
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$version" -f target_commitish="$GITHUB_SHA" -f name="Présence Bluetooth locale $version" -f body="Ajout du logo maison et Bluetooth, y compris en haute résolution. Fonctionnement de la détection inchangé." --jq .html_url
           else
-            gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Présence Bluetooth locale $version" --generate-notes
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$version" -f target_commitish="$GITHUB_SHA" -f name="Présence Bluetooth locale $version" -F generate_release_notes=true --jq .html_url
           fi
