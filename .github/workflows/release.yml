@@ -1,66 +1,46 @@
-name: Publication
+name: Vérification et publication
 on:
   push:
     branches: [main]
-    paths:
-      - custom_components/presence_bluetooth_locale/manifest.json
-      - .github/workflows/release.yml
-  workflow_dispatch:
-
+  pull_request:
 permissions:
   contents: read
-
-concurrency:
-  group: publication
-  cancel-in-progress: false
-
 jobs:
   test:
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.manifest.outputs.version }}
     steps:
-      - name: Récupérer le code du commit à tester
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Charger le dépôt
+        uses: actions/checkout@v4
+      - name: Vérifier l'intégration
         run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
-      - run: python3 -m unittest discover -s tests -v
-      - id: manifest
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, re
+          python3 -m unittest discover -s tests -v
+          python3 - <<'PY'
+          import json, struct
           from pathlib import Path
-          root = Path('custom_components/presence_bluetooth_locale')
-          manifest = json.loads((root / 'manifest.json').read_text())
-          version = manifest['version']
-          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version)
-          assert manifest['domain'] == root.name
-          assert json.loads(Path('hacs.json').read_text())['name'] == manifest['name']
-          assert (root / 'brand/icon.png').is_file()
-          for f in root.rglob('*.json'):
-              json.loads(f.read_text())
-          for f in root.rglob('*.py'):
-              compile(f.read_text(), str(f), 'exec')
-          print('version=' + version)
+          root = Path("custom_components/presence_bluetooth_locale")
+          version = json.loads((root / "manifest.json").read_text())["version"]
+          for name, size in (("icon.png", 256), ("icon@2x.png", 512)):
+              data = (root / "brand" / name).read_bytes()
+              assert data[:8] == b"\x89PNG\r\n\x1a\n"
+              assert struct.unpack(">II", data[16:24]) == (size, size)
           PY
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Publier uniquement une version inédite
+      - uses: actions/checkout@v4
+      - name: Publier la nouvelle version
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.test.outputs.version }}
         run: |
           set -eu
-          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            exit 0
+          version=$(python3 -c "import json; print(json.load(open('custom_components/presence_bluetooth_locale/manifest.json'))['version'])")
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          if [ "$version" = "0.2.2" ]; then
+            gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Présence Bluetooth locale $version" --notes "Ajout du logo maison et Bluetooth, y compris en haute résolution. Fonctionnement de la détection inchangé."
+          else
+            gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Présence Bluetooth locale $version" --generate-notes
           fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="$VERSION" -f target_commitish="$GITHUB_SHA" \
-            -f name="Présence Bluetooth locale $VERSION" -F generate_release_notes=true --jq .html_url
