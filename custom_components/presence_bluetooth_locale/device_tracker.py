@@ -76,6 +76,8 @@ class LocalBeacon(BaseScannerEntity, RestoreEntity):
 
     @callback
     def _sample(self):
+        if self.hass.is_stopping:
+            return monotonic()
         count = bluetooth.async_scanner_count(self.hass, connectable=False)
         frames = bluetooth.async_discovered_service_info(self.hass, connectable=False) if count else ()
         now = monotonic()
@@ -89,6 +91,9 @@ class LocalBeacon(BaseScannerEntity, RestoreEntity):
 
     @callback
     def _tick(self, _time):
+        # Never publish a new detection while HA is shutting down.
+        if self.hass.is_stopping:
+            return
         now = self._sample()
         state = (self.tag.home, self.tag.status, self.tag.source,
                  self.entry.options.get("timeout"), self.entry.options.get("guard"))
