@@ -15,7 +15,7 @@
     },
     "error": {
       "invalid_mac": "Format attendu AA:BB:CC:DD:EE:FF",
-      "invalid_name": "Saisis un nom pour la balise."
+      "invalid_name": "Saisissez un nom pour la balise."
     },
     "abort": {
       "already_configured": "Cette balise est déjà configurée."
