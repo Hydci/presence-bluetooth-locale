@@ -26,7 +26,7 @@ class TestPresence(unittest.TestCase):
         return self.p.home
 
     def confirm(self):
-        self.assertIsNone(self.tick(105, frame(105)))
+        self.assertTrue(self.tick(105, frame(105)))
         self.assertTrue(self.tick(110, frame(110)))
 
     def test_address(self):
@@ -37,43 +37,34 @@ class TestPresence(unittest.TestCase):
 
     def test_old_cache(self):
         self.assertIsNone(self.tick(105, frame(99)))
-        self.assertIsNone(self.p.candidate)
 
-    def test_single_false_return_never_becomes_home(self):
+    def test_single_fresh_frame_immediately_home(self):
         self.p.home = False
-        self.assertFalse(self.tick(105, frame(105), other(105)))
-        self.assertEqual(self.p.status, "confirmation_presence")
-        for t in range(110, 251, 5):
-            self.assertFalse(self.tick(t, frame(105), other(t), delay=120))
+        self.assertTrue(self.tick(105, frame(104), other(105)))
+        self.assertEqual(self.p.seen, 104)
+        self.assertEqual(self.p.status, "detecte")
+
+    def test_cached_frame_never_extends_presence_or_returns_home(self):
+        self.p.home = False
+        self.assertTrue(self.tick(105, frame(105), other(105)))
+        for t in range(110, 165, 5):
+            self.assertTrue(self.tick(t, frame(105), other(t)))
+            self.assertEqual(self.p.seen, 105)
+        for t in range(165, 185, 5):
+            self.assertFalse(self.tick(t, frame(105), other(t)))
+        self.assertTrue(self.tick(185, frame(185)))
+
+    def test_wrong_mac_cannot_trigger_arrival(self):
+        self.p.home = False
+        self.assertFalse(self.tick(105, other(105)))
         self.assertIsNone(self.p.seen)
-        self.assertEqual(self.p.status, "absent")
+        self.assertTrue(self.tick(110, frame(109)))
 
-    def test_distinct_frames_confirm_arrival(self):
+    def test_same_frame_multiple_receivers_not_recounted(self):
         self.p.home = False
-        self.assertFalse(self.tick(105, frame(104)))
-        self.assertFalse(self.tick(110, frame(104)))
-        self.assertTrue(self.tick(115, frame(114)))
-        self.assertEqual(self.p.seen, 114)
-
-    def test_two_receivers_same_frame_not_two_signals(self):
-        self.p.home = False
-        self.assertFalse(self.tick(105, frame(105), frame(105, source="proxy")))
-        self.assertFalse(self.tick(110, frame(105, source="proxy")))
-        self.assertTrue(self.tick(115, frame(115, source="proxy")))
-
-    def test_too_close_timestamps_not_confirmation(self):
-        self.p.home = False
-        self.assertFalse(self.tick(105, frame(104)))
-        self.assertFalse(self.tick(110, frame(106)))
-        self.assertTrue(self.tick(115, frame(114)))
-
-    def test_expired_candidate_requires_new_pair(self):
-        self.p.home = False
-        self.tick(105, frame(105))
-        for t in range(110, 136, 5):
-            self.assertFalse(self.tick(t, other(t)))
-        self.assertFalse(self.tick(140, frame(140)))
-        self.assertTrue(self.tick(145, frame(145)))
+        self.assertTrue(self.tick(105, frame(105), frame(105, source="proxy")))
+        self.assertTrue(self.tick(110, frame(105, source="proxy")))
+        self.assertEqual(self.p.seen, 105)
 
     def test_stale_new_cache_frame_not_counted(self):
         self.p.home = False
@@ -81,14 +72,13 @@ class TestPresence(unittest.TestCase):
         self.tick(110, other(110))
         self.tick(115, other(115))
         self.assertFalse(self.tick(120, frame(104), other(120)))
-        self.assertIsNone(self.p.candidate)
 
     def test_timeout_and_return(self):
         self.confirm()
         for t in range(115, 170, 5):
             self.assertTrue(self.tick(t, frame(110), other(t)))
         self.assertFalse(self.tick(170, frame(110), other(170)))
-        self.assertFalse(self.tick(175, frame(174)))
+        self.assertTrue(self.tick(175, frame(174)))
         self.assertTrue(self.tick(180, frame(179)))
 
     def test_identical_repeated_frames(self):
@@ -103,15 +93,11 @@ class TestPresence(unittest.TestCase):
             self.assertTrue(self.tick(t, other(t)))
         self.assertFalse(self.tick(160, other(160)))
 
-    def test_restart_away_after_false_signal(self):
-        self.p.home = False
-        self.tick(105, frame(105))
-        restarted = Presence(MAC, 120, home=self.p.home)
-        restarted.update(125, 120, 1, [frame(105), other(125)])
+    def test_restart_away_ignores_pre_restart_cache(self):
+        restarted = Presence(MAC, 120, home=False)
+        restarted.update(125, 120, 1, [frame(119), other(125)])
         self.assertFalse(restarted.home)
         restarted.update(130, 120, 1, [frame(129)])
-        self.assertFalse(restarted.home)
-        restarted.update(135, 120, 1, [frame(134)])
         self.assertTrue(restarted.home)
 
     def test_radio_off(self):
@@ -122,12 +108,10 @@ class TestPresence(unittest.TestCase):
             self.assertTrue(self.tick(t, other(t)))
         self.assertFalse(self.tick(260, other(260)))
 
-    def test_radio_off_resets_candidate(self):
+    def test_radio_off_then_fresh_presence(self):
         self.p.home = False
-        self.tick(105, frame(105))
-        self.tick(110, count=0)
-        self.assertFalse(self.tick(115, frame(115)))
-        self.assertTrue(self.tick(120, frame(120)))
+        self.assertFalse(self.tick(105, count=0))
+        self.assertTrue(self.tick(110, frame(110)))
 
     def test_quiet(self):
         self.confirm()
@@ -158,11 +142,10 @@ class TestPresence(unittest.TestCase):
         self.assertTrue(self.tick(300, other(300)))
         self.assertEqual(self.p.status, "observation")
 
-    def test_suspended_resets_candidate(self):
+    def test_suspended_then_fresh_presence(self):
         self.p.home = False
-        self.tick(105, frame(105))
-        self.assertFalse(self.tick(130, frame(130)))
-        self.assertTrue(self.tick(135, frame(135)))
+        self.assertFalse(self.tick(105, other(105)))
+        self.assertTrue(self.tick(130, frame(130)))
 
     def test_no_scanner_no_guard(self):
         self.p.home = True
@@ -176,9 +159,5 @@ class TestPresence(unittest.TestCase):
             frames = [frame(105 if t == 105 else 110 if t < 175 else t), other(t)]
             for tag in (self.p, second):
                 tag.update(t, DEFAULT, 1, frames)
-            if t == 105:
-                self.assertIsNone(second.home)
-                self.assertIsNone(self.p.home)
-            else:
-                self.assertTrue(second.home)
-                self.assertEqual(self.p.home, not 170 <= t < 180)
+            self.assertTrue(second.home)
+            self.assertEqual(self.p.home, t != 170)
