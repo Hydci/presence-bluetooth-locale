@@ -48,8 +48,4 @@ jobs:
           set -eu
           version=$(python3 -c "import json; print(json.load(open('custom_components/presence_bluetooth_locale/manifest.json'))['version'])")
           if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          if [ "$version" = "0.2.2" ]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$version" -f target_commitish="$GITHUB_SHA" -f name="Présence Bluetooth locale $version" -f body="Ajout du logo maison et Bluetooth, y compris en haute résolution. Fonctionnement de la détection inchangé." --jq .html_url
-          else
-            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$version" -f target_commitish="$GITHUB_SHA" -f name="Présence Bluetooth locale $version" -F generate_release_notes=true --jq .html_url
-          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$version" -f target_commitish="$GITHUB_SHA" -f name="Présence Bluetooth locale $version" -F generate_release_notes=true --jq .html_url
